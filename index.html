@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive List Activity: Bulleted or Numbered?</title>
+    <!-- Chosen Palette: Warm Neutrals -->
+    <!-- Application Structure Plan: The application is designed as an interactive quiz. Each of the 10 scenarios from the source document is presented as a self-contained 'card'. This card-based structure allows students to focus on one question at a time. The primary interaction involves clicking one of two buttons ('Bulleted' or 'Numbered'). This action triggers immediate feedback, revealing the correct answer and the reasoning behind it. This instant feedback loop is more engaging and educationally effective than a static worksheet. A progress bar and a final score are included to gamify the experience and provide a clear sense of completion. This structure was chosen for its simplicity, mobile-friendliness, and its ability to turn a passive activity into an active learning experience. -->
+    <!-- Visualization & Content Choices: Report Info: 10 scenarios requiring a choice between bulleted and numbered lists. -> Goal: Test student knowledge on list types and provide instant, reinforcing feedback. -> Viz/Presentation Method: Interactive HTML cards. Each card contains the scenario, two choice buttons, and a hidden feedback panel. -> Interaction: Clicking a button reveals the feedback panel, shows if the answer was correct, displays the official answer and reasoning, and disables the buttons for that card. -> Justification: This method provides a clear, direct, and interactive way to engage with the material, promoting better retention than a passive reading exercise. -> Library/Method: Vanilla JavaScript for all logic, Tailwind CSS for styling. No data visualization libraries are needed. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f5f5f4; /* A warm, neutral off-white */
+        }
+        .feedback-panel {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-out, padding 0.5s ease-out;
+            padding: 0 1.5rem;
+        }
+        .feedback-panel.show {
+            max-height: 200px;
+            padding: 1.5rem 1.5rem;
+        }
+        .btn-disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <div class="container mx-auto max-w-3xl p-4 md:p-8">
+
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mb-2">List Activity: Bulleted or Numbered?</h1>
+            <p class="text-md md:text-lg text-gray-600">For each scenario, choose the correct list type.</p>
+        </header>
+
+        <div class="w-full bg-gray-200 rounded-full h-2.5 mb-8 shadow-inner">
+            <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full" style="width: 0%; transition: width 0.5s ease-in-out;"></div>
+        </div>
+
+        <main id="activity-container" class="space-y-6">
+            <!-- Scenarios will be injected here by JavaScript -->
+        </main>
+
+        <footer id="results-footer" class="text-center mt-12 bg-white p-8 rounded-2xl shadow-lg hidden">
+            <h2 class="text-2xl font-bold mb-2">Activity Complete!</h2>
+            <p id="final-score" class="text-4xl font-bold text-blue-600"></p>
+        </footer>
+
+    </div>
+
+    <script>
+        const scenarios = [
+            {
+                text: "You are writing a recipe for adobo and need to list the ingredients.",
+                correctAnswer: "Bulleted List",
+                reason: "The order in which you list ingredients doesn't matter."
+            },
+            {
+                text: "You want to explain the steps to properly wash your hands.",
+                correctAnswer: "Numbered List",
+                reason: "Hand washing involves a specific sequence of steps that must be followed in order."
+            },
+            {
+                text: "You are making a list of your favorite Filipino dishes to share with a friend.",
+                correctAnswer: "Bulleted List",
+                reason: "The order of your favorite dishes is not important."
+            },
+            {
+                text: "You are creating a guide on how to ride a jeepney for a new student.",
+                correctAnswer: "Numbered List",
+                reason: "This is a set of instructions that should be followed in a specific order for clarity."
+            },
+            {
+                text: "You need to list the things you need to bring for a weekend camping trip.",
+                correctAnswer: "Bulleted List",
+                reason: "The items on a packing list do not need to be in a specific sequence."
+            },
+            {
+                text: "You are describing the different parts of a computer desktop, like the icons and taskbar.",
+                correctAnswer: "Bulleted List",
+                reason: "The parts of a desktop can be described in any order."
+            },
+            {
+                text: "You are making a step-by-step tutorial on how to plant a tree.",
+                correctAnswer: "Numbered List",
+                reason: "Planting a tree is a process with steps that must be done in a specific order."
+            },
+            {
+                text: "You want to create a list of your classmates who are on your project team.",
+                correctAnswer: "Bulleted List",
+                reason: "The order of names in a team list is usually not important."
+            },
+            {
+                text: "You are explaining the sequence of events that happened in a story you read.",
+                correctAnswer: "Numbered List",
+                reason: "The events in a story happen in a specific chronological order."
+            },
+            {
+                text: "You are writing down the names of your favorite movies.",
+                correctAnswer: "Bulleted List",
+                reason: "The order of your favorite movies is a matter of preference, not sequence."
+            }
+        ];
+
+        const activityContainer = document.getElementById('activity-container');
+        const progressBar = document.getElementById('progress-bar');
+        const resultsFooter = document.getElementById('results-footer');
+        const finalScore = document.getElementById('final-score');
+
+        let answeredCount = 0;
+        let correctAnswers = 0;
+
+        function renderScenarios() {
+            scenarios.forEach((scenario, index) => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl shadow-md p-6 transition-all duration-300';
+                card.innerHTML = `
+                    <p class="text-lg font-medium mb-4">${index + 1}. ${scenario.text}</p>
+                    <div class="flex space-x-4 button-container">
+                        <button class="flex-1 bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200" data-answer="Bulleted List">Bulleted List</button>
+                        <button class="flex-1 bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200" data-answer="Numbered List">Numbered List</button>
+                    </div>
+                    <div class="feedback-panel mt-4 border-t border-gray-200">
+                        <p class="font-bold text-lg feedback-result"></p>
+                        <p class="text-gray-600 feedback-reason"></p>
+                    </div>
+                `;
+                activityContainer.appendChild(card);
+            });
+        }
+
+        function handleAnswer(e) {
+            const clickedButton = e.target.closest('button');
+            if (!clickedButton) return;
+
+            const card = clickedButton.closest('.bg-white');
+            const buttonContainer = card.querySelector('.button-container');
+            const feedbackPanel = card.querySelector('.feedback-panel');
+            const feedbackResult = card.querySelector('.feedback-result');
+            const feedbackReason = card.querySelector('.feedback-reason');
+            
+            if (buttonContainer.classList.contains('btn-disabled')) return;
+
+            const scenarioIndex = Array.from(activityContainer.children).indexOf(card);
+            const scenario = scenarios[scenarioIndex];
+            const userAnswer = clickedButton.dataset.answer;
+
+            buttonContainer.classList.add('btn-disabled');
+            feedbackPanel.classList.add('show');
+
+            if (userAnswer === scenario.correctAnswer) {
+                correctAnswers++;
+                feedbackResult.textContent = 'Correct!';
+                feedbackResult.className = 'font-bold text-lg text-green-600';
+                card.style.borderColor = '#22c55e';
+                card.classList.add('border-2');
+            } else {
+                feedbackResult.textContent = 'Not quite... The correct answer is: ' + scenario.correctAnswer;
+                feedbackResult.className = 'font-bold text-lg text-red-600';
+                card.style.borderColor = '#ef4444';
+                card.classList.add('border-2');
+            }
+
+            feedbackReason.textContent = `Why? ${scenario.reason}`;
+            
+            answeredCount++;
+            updateProgress();
+        }
+
+        function updateProgress() {
+            const percentage = (answeredCount / scenarios.length) * 100;
+            progressBar.style.width = `${percentage}%`;
+
+            if (answeredCount === scenarios.length) {
+                finalScore.textContent = `${correctAnswers} / ${scenarios.length}`;
+                resultsFooter.classList.remove('hidden');
+            }
+        }
+
+        renderScenarios();
+        activityContainer.addEventListener('click', handleAnswer);
+
+    </script>
+</body>
+</html>
